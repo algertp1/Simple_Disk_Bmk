@@ -51,6 +51,8 @@ Ensure each target directory is writable (the script creates folders as needed).
 
    Or with [winget](https://learn.microsoft.com/en-us/windows/package-manager/winget/): `winget install astral-sh.uv`. On macOS/Linux, see the [uv install page](https://docs.astral.sh/uv/getting-started/installation/).
 
+   On Windows in a **locked-down** environment, the methods above may be blocked; in that case you will need to follow your organization’s process (often via **IT or security**) for installing third-party tools like uv.
+
 2. **Open a terminal in this repo** (the folder that contains `pyproject.toml`).
 
 3. **Install dependencies** into a local `.venv` (reads `pyproject.toml`):
