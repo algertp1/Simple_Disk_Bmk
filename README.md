@@ -27,44 +27,21 @@ Reads and writes go through files opened with a **64 KB buffer** (`buffering=64*
 
 Output prints approximate pickle file size in MB and read/write times in seconds for each path.
 
-## Requirements
+## Quick start
 
-- Python 3 with **pandas** and **numpy** installed.
-
-## Run
+**Requirements:** Python 3.12+, [uv](https://docs.astral.sh/uv/) (dependencies come from `pyproject.toml` via `uv sync`).
 
 ```bash
-python cpickle_benchmark.py
+# 1. Install uv project manager (if you don't already have it)
+curl -LsSf https://astral.sh/uv/install.sh | sh
+
+# 2. Install dependencies
+uv sync
+
+# 3. Run the benchmark
+uv run python cpickle_benchmark.py
 ```
 
-Ensure each target directory is writable (the script creates folders as needed). If a path is missing or inaccessible, that path is reported as an error and the loop continues.
+On **Windows**, use the PowerShell install command from the [uv installation page](https://docs.astral.sh/uv/getting-started/installation/) instead of `curl`. In a **locked-down** environment, installers may be blocked—use your organization’s process (often **IT or security**) for installing uv.
 
-### Run with uv
-
-[uv](https://docs.astral.sh/uv/) installs and manages Python packages and can run commands in an isolated environment for this project—no need to activate a virtualenv by hand.
-
-1. **Install uv** (once per machine). On Windows, PowerShell:
-
-   ```powershell
-   irm https://astral.sh/uv/install.ps1 | iex
-   ```
-
-   Or with [winget](https://learn.microsoft.com/en-us/windows/package-manager/winget/): `winget install astral-sh.uv`. On macOS/Linux, see the [uv install page](https://docs.astral.sh/uv/getting-started/installation/).
-
-   On Windows in a **locked-down** environment, the methods above may be blocked; in that case you will need to follow your organization’s process (often via **IT or security**) for installing third-party tools like uv.
-
-2. **Open a terminal in this repo** (the folder that contains `pyproject.toml`).
-
-3. **Install dependencies** into a local `.venv` (reads `pyproject.toml`):
-
-   ```bash
-   uv sync
-   ```
-
-4. **Run the benchmark** using that environment:
-
-   ```bash
-   uv run python cpickle_benchmark.py
-   ```
-
-`uv run` uses the project’s locked dependencies; if the environment is missing or out of date, uv updates it before running.
+Ensure each benchmark path exists or can be created and is writable; missing or inaccessible paths print an error and the run continues for the other paths.
