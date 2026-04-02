@@ -23,7 +23,7 @@ Reads and writes go through files opened with a **64 KB buffer** (`buffering=64*
 ## Workload
 
 1. Build a **pandas DataFrame**: one calendar year of synthetic data at **3000 rows per day** (about 1.1M rows), plus a date column, **2 string columns** (~20 characters each), and **100 float64 columns**.
-2. For each path, **write** that DataFrame to `benchmark_df.pkl` with the highest pickle protocol, then time **`pickle.load`** (read) and **`pickle.dump`** (write overwrite).
+2. For each path, write an **initial** `benchmark_df.pkl` (not timed) so a file exists, then time **`pickle.load`** (read) and a second **`pickle.dump`** (overwrite write)—both using the highest pickle protocol.
 
 Output prints approximate pickle file size in MB and read/write times in seconds for each path.
 
@@ -38,3 +38,31 @@ python cpickle_benchmark.py
 ```
 
 Ensure each target directory is writable (the script creates folders as needed). If a path is missing or inaccessible, that path is reported as an error and the loop continues.
+
+### Run with uv
+
+[uv](https://docs.astral.sh/uv/) installs and manages Python packages and can run commands in an isolated environment for this project—no need to activate a virtualenv by hand.
+
+1. **Install uv** (once per machine). On Windows, PowerShell:
+
+   ```powershell
+   irm https://astral.sh/uv/install.ps1 | iex
+   ```
+
+   Or with [winget](https://learn.microsoft.com/en-us/windows/package-manager/winget/): `winget install astral-sh.uv`. On macOS/Linux, see the [uv install page](https://docs.astral.sh/uv/getting-started/installation/).
+
+2. **Open a terminal in this repo** (the folder that contains `pyproject.toml`).
+
+3. **Install dependencies** into a local `.venv` (reads `pyproject.toml`):
+
+   ```bash
+   uv sync
+   ```
+
+4. **Run the benchmark** using that environment:
+
+   ```bash
+   uv run python cpickle_benchmark.py
+   ```
+
+`uv run` uses the project’s locked dependencies; if the environment is missing or out of date, uv updates it before running.
