@@ -3,6 +3,8 @@ Disk read/write benchmark for pickle files across 3 Windows storage paths.
 Uses pickle (C implementation) with 64KB buffering to mimic SMB chunking.
 Creates a pandas DataFrame (3000 rows per day for 1 year, 2 string columns, 100 float columns),
 then times pickle read and write on each path.
+
+Prompts for a folder name under Z:\\saswork and on C:\\; D:\\ is fixed as the benchmark root.
 """
 
 import os
@@ -14,14 +16,19 @@ import pandas as pd
 # 64KB buffer to mimic SMB file server chunking for small writes
 PICKLE_BUFFER_SIZE = 64 * 1024
 
-# Paths to benchmark
-PATHS = [
-    r"z:\saswork\pa",
-    r"c:\junk",
-    r"d:\junk",
-]
+# Third path is always the NVMe drive root (no subfolder prompt)
+PATH_D_ROOT = "d:\\"
 
 PICKLE_FILENAME = "benchmark_df.pkl"
+
+
+def prompt_folder_name(label: str) -> str:
+    """Ask for a single folder segment; strip slashes and require non-empty."""
+    while True:
+        name = input(f"{label}: ").strip().strip("\\/")
+        if name:
+            return name
+        print("  Please enter a non-empty folder name.")
 
 
 def make_benchmark_df():
@@ -87,6 +94,16 @@ def run_benchmark(df, base_path):
 
 
 def main():
+    print("Folder for benchmark files (name only, no drive letter):")
+    folder_c = prompt_folder_name("  On C:\\ (e.g. junk)")
+    folder_z = prompt_folder_name("  Under Z:\\saswork (e.g. pa)")
+
+    paths = [
+        os.path.join(r"z:\saswork", folder_z),
+        os.path.join("c:\\", folder_c),
+        PATH_D_ROOT,
+    ]
+
     print("Building benchmark DataFrame...")
     df = make_benchmark_df()
     print(f"  Rows: {len(df):,}, Columns: {len(df.columns)}")
@@ -95,14 +112,8 @@ def main():
     print("Pickle read/write benchmark")
     print("=" * 60)
 
-    for path in PATHS:
+    for path in paths:
         print(f"\n--- {path} ---")
-        if (
-            not os.path.exists(os.path.dirname(path))
-            and path != path.split(":\\")[0] + ":\\"
-        ):
-            # If parent of last part doesn't exist, still try; makedirs will create full path
-            pass
         try:
             size_mb, read_sec, write_sec = run_benchmark(df, path)
             print(f"  Pickle file size: {size_mb:.2f} MB")

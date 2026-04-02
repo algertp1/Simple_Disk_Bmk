@@ -2,17 +2,19 @@
 
 This repo contains a small Windows benchmark script, `cpickle_benchmark.py`, that measures how fast **reading and writing a large pickled pandas DataFrame** is on three different storage locations.
 
+**Environment:** This benchmark is meant to run **only on Windows** machines that have a **scratch volume `D:\`** (the script writes to the root of that drive) and **access to the network share `Z:\saswork`**. Other layouts are not supported.
+
 ## What it compares
 
 The goal is to compare real-world pickle workload performance across:
 
 | Path | Intended storage |
 |------|-------------------|
-| `Z:\saswork\pa` | SMB network share |
-| `C:\junk` | iSCSI-attached NVMe SAN |
-| `D:\junk` | Local NVMe |
+| `Z:\saswork\<you choose>` | SMB network share (prompted at startup) |
+| `C:\<you choose>` | iSCSI-attached NVMe SAN (prompted at startup) |
+| `D:\` | Local NVMe (fixed: pickle file is written to the drive root) |
 
-Edit the `PATHS` list in the script if your mount letters or folders differ.
+At run time you enter the folder name for `Z:\saswork\…` and for `C:\…`; only `D:\` is not configurable.
 
 ## Why pickle and “chunking”
 
