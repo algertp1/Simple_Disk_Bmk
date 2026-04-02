@@ -1,0 +1,107 @@
+"""
+Disk read/write benchmark for pickle files across 3 Windows storage paths.
+Creates a pandas DataFrame (3000 rows per day for 1 year, 2 string columns, 100 float columns),
+then times pickle read and write on each path.
+"""
+
+import os
+import time
+import numpy as np
+import pandas as pd
+
+# Paths to benchmark
+PATHS = [
+    r"z:\saswork\pa",
+    r"c:\junk",
+    r"d:\junk",
+]
+
+PICKLE_FILENAME = "benchmark_df.pkl"
+
+
+def make_benchmark_df():
+    """Build DataFrame: 3000 records per day for 1 year, 2 str + 100 float cols."""
+    dates = pd.date_range("2020-01-01", periods=365, freq="D")  # 1 year
+    rows_per_day = 3000
+    n_days = len(dates)
+    n_rows = n_days * rows_per_day
+
+    rng = np.random.default_rng(42)
+    chars = np.array(list("ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789"), dtype="U1")
+
+    # 2 character columns (20 chars each) - vectorized
+    str_cols = [f"str_{i:02d}" for i in range(2)]
+    str_data = {}
+    for c in str_cols:
+        idx = rng.integers(0, len(chars), size=(n_rows, 20))
+        ch = chars[idx]  # (n_rows, 20) U1
+        str_data[c] = np.ascontiguousarray(ch).view("U20").reshape(n_rows)
+
+    # 100 float columns
+    float_cols = [f"float_{i:03d}" for i in range(100)]
+    float_data = {c: rng.random(n_rows, dtype=np.float64) for c in float_cols}
+
+    # Date column: repeat each date rows_per_day times
+    date_col = np.repeat(dates.values, rows_per_day)
+
+    data = {"date": date_col, **str_data, **float_data}
+    df = pd.DataFrame(data)
+    df["date"] = pd.to_datetime(df["date"])
+    return df
+
+
+def ensure_dir(path):
+    os.makedirs(path, exist_ok=True)
+
+
+def run_benchmark(df, base_path):
+    full_path = os.path.join(base_path, PICKLE_FILENAME)
+    ensure_dir(base_path)
+
+    # Write initial pickle (so we have a file to read)
+    df.to_pickle(full_path, protocol=5)
+
+    # File size in MB
+    size_bytes = os.path.getsize(full_path)
+    size_mb = size_bytes / (1024 * 1024)
+
+    # Read test
+    t0 = time.perf_counter()
+    df_read = pd.read_pickle(full_path)
+    read_elapsed = time.perf_counter() - t0
+
+    # Write test (overwrite)
+    t0 = time.perf_counter()
+    df_read.to_pickle(full_path, protocol=5)
+    write_elapsed = time.perf_counter() - t0
+
+    return size_mb, read_elapsed, write_elapsed
+
+
+def main():
+    print("Building benchmark DataFrame...")
+    df = make_benchmark_df()
+    print(f"  Rows: {len(df):,}, Columns: {len(df.columns)}")
+
+    print("\n" + "=" * 60)
+    print("Pickle read/write benchmark")
+    print("=" * 60)
+
+    for path in PATHS:
+        print(f"\n--- {path} ---")
+        if not os.path.exists(os.path.dirname(path)) and path != path.split(":\\")[0] + ":\\":
+            # If parent of last part doesn't exist, still try; makedirs will create full path
+            pass
+        try:
+            size_mb, read_sec, write_sec = run_benchmark(df, path)
+            print(f"  Pickle file size: {size_mb:.2f} MB")
+            print(f"  Read  (pd.read_pickle):     {read_sec:.3f} s")
+            print(f"  Write (to_pickle protocol=5): {write_sec:.3f} s")
+        except Exception as e:
+            print(f"  Error: {e}")
+
+    print("\nDone.")
+
+
+if __name__ == "__main__":
+    main()
