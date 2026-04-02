@@ -97,7 +97,10 @@ def main():
 
     for path in PATHS:
         print(f"\n--- {path} ---")
-        if not os.path.exists(os.path.dirname(path)) and path != path.split(":\\")[0] + ":\\":
+        if (
+            not os.path.exists(os.path.dirname(path))
+            and path != path.split(":\\")[0] + ":\\"
+        ):
             # If parent of last part doesn't exist, still try; makedirs will create full path
             pass
         try:
